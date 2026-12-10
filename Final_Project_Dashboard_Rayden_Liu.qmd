@@ -1,0 +1,537 @@
+---
+title: "Supplement Use & Reporting Patterns"
+subtitle: "Young adults, 2017–2018 | INFO 201 AE-4"
+author: "Rayden Liu"
+date: "2026-12-07"
+format:
+  dashboard:
+    theme: default
+    embed-resources: true
+    scrolling: true
+    code-fold: false
+    code-overflow: wrap
+    fig-width: 10
+    fig-height: 5
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{=html}
+<style>
+.navbar { background: #163c50 !important; }
+.navbar .navbar-brand { font-size: 1.05rem; }
+.navbar .nav-link { font-size: .9rem; white-space: nowrap; }
+.card { border-top: 3px solid #208477; }
+.card-header { font-weight: 650; }
+.card-body { line-height: 1.6; }
+.cell-output-display { overflow-x: auto; }
+.sourceCode { font-size: .82rem; }
+.plotly.html-widget { flex-shrink: 0; }
+.cell-output-display:has(.plotly) { overflow: visible !important; flex-shrink: 0; }
+.scope-note { border-left: 4px solid #c56b2e; padding: .8rem 1rem; background: #fff7ef; }
+.metric-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; margin:1rem 0; height:150px !important; flex:none !important; }
+.metric-strip div { background:#edf6f5; padding:1rem .7rem; border-radius:8px; min-width:0; font-size:.85rem; height:150px; box-sizing:border-box; }
+.metric-strip strong { display:block; font-size:1.8rem; color:#163c50; }
+.data-flow { width:100%; height:auto; max-height:220px; }
+table { font-size:.86rem; }
+</style>
+```
+
+# Overview
+
+## Row {height=65%}
+
+::: {.card title="The project: two views of a related topic"}
+
+Dietary supplements are a useful topic for a data project because information about use and information about safety often appear together, even when they measure different things. The [NIH Office of Dietary Supplements](https://ods.od.nih.gov/factsheets/WYNTK-Consumer/) explains that supplements include many kinds of products and that effectiveness and safety depend on the product and circumstances. That background motivates our analysis, but it does not establish what happened to the people in these datasets.
+
+We study adults aged 20–39 during 2017–2018. Our first source is the CDC/NCHS [NHANES demographics file](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm) linked to its [30-day supplement-use file](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DSQTOT_J.htm). Our second source is the FDA [food and dietary-supplement reporting API](https://open.fda.gov/apis/food/event/), called CAERS in our earlier deliverable. We reuse the exact 40 aggregate rows saved in our previous check-in, rather than silently replacing them with a new download.
+
+Our three questions are **(1) How does reported past-30-day supplement use differ by age decade and recorded sex in the NHANES sample? (2) How are selected FDA code-54 reports distributed across those same demographic groups? (3) Within each recorded sex category, which ages have the most selected reports, and how do their survey-use percentages compare with their own age-decade benchmarks?** These questions extend our previous work from joining data to interpreting what the combined table can show.
+
+The join is useful because it organizes both sources by the same age, recorded category, and two-year period. However, it does not link people across sources. Reporting access, missing demographics, and NHANES sampling all affect interpretation. We want to describe the patterns clearly without making claims about product danger or a person's likelihood of harm. The pages below keep the two denominators separate and explain the limitations alongside the results.
+
+:::
+
+::: {.card title="At a glance: the retained snapshot"}
+
+```{=html}
+<div class="metric-strip">
+<div><strong>40</strong>joined age/category groups</div>
+<div><strong>1,686</strong>valid NHANES responses</div>
+<div><strong>808</strong>selected FDA reports</div>
+</div>
+<svg class="data-flow" viewBox="0 0 680 200" role="img" aria-label="NHANES use counts and FDA report counts enter a demographic summary, with no person-level linkage.">
+<rect width="680" height="200" rx="12" fill="#f3f7fa"/>
+<rect x="15" y="20" width="230" height="62" rx="8" fill="#208477"/>
+<text x="130" y="46" fill="white" text-anchor="middle" font-size="19">NHANES</text>
+<text x="130" y="68" fill="white" text-anchor="middle" font-size="14">survey use / valid responses</text>
+<rect x="15" y="112" width="230" height="62" rx="8" fill="#b6662c"/>
+<text x="130" y="139" fill="white" text-anchor="middle" font-size="19">FDA reports</text>
+<text x="130" y="161" fill="white" text-anchor="middle" font-size="14">selected report counts</text>
+<path d="M250 50 L350 97 M250 143 L350 103" fill="none" stroke="#547080" stroke-width="3"/>
+<rect x="355" y="58" width="305" height="90" rx="8" fill="#163c50"/>
+<text x="507" y="86" fill="white" text-anchor="middle" font-size="17">Shared demographic context</text>
+<text x="507" y="111" fill="white" text-anchor="middle" font-size="15">age + recorded sex + period</text>
+<text x="507" y="134" fill="white" text-anchor="middle" font-size="14">not shared individuals</text>
+</svg>
+```
+
+There are 1,687 NHANES participants in the retained age range. One refused the supplement question, leaving 1,686 valid Yes/No responses and 666 reported users. The FDA total is a count of selected submissions, not a count of confirmed injuries.
+
+:::
+
+## Row {height=35%}
+
+::: {.card title="Reading the dashboard"}
+
+Use the navigation tabs to move between the data background, three questions, conclusions, and code notes. Hover over a graph to inspect its values. The Plotly toolbar allows zooming and resetting the view; legend entries can be clicked to hide or restore categories. All analysis code is visible, and the input table is included in the QMD, so rendering does not require a separate CSV or a live API connection.
+
+The teal and orange categories consistently indicate the recorded Female and Male categories. We keep those labels because they are the available matching fields, not because they capture all gender identities. Neither a higher survey-use percentage nor more FDA reports establishes that a demographic group is less healthy or less responsible.
+
+:::
+
+::: {.card title="The boundary of our claims"}
+
+```{=html}
+<div class="scope-note"><strong>Descriptive comparison only.</strong> Survey respondents and FDA report subjects are different people. We never divide FDA reports by NHANES users to create a risk estimate.</div>
+```
+
+The FDA extract includes a broad industry category, code 54, rather than a verified supplement-only product list. “Suspected” describes a reported product role; it does not mean causation has been established. All use percentages below are unweighted descriptions of the retained survey records.
+
+:::
+
+# Data
+
+## Row
+
+::: {.card title="NHANES: what was measured and who is represented"}
+
+The National Center for Health Statistics at the CDC created NHANES. The 2017–2018 demographics and total dietary-supplement files each contain 9,254 participant records, as documented in our previous Join Data report. The demographics file records age and the available Male/Female categories, while `DSD010` records reported supplement use during the previous 30 days. We linked these two files by `SEQN` before summarizing adults aged 20–39 into single-year-age/category groups.
+
+The selected sample contains 1,687 people and 1,686 valid supplement responses. NHANES is designed to study the civilian, noninstitutionalized U.S. population, but its complex sample design requires appropriate weights and design variables for population estimates. We do not have those variables in this aggregate snapshot. The benefit is a documented, person-based survey measure; the shortcoming is that our unweighted percentages cannot be treated as national prevalence, and self-reported use can involve recall error.
+
+The public documentation and original downloads are [DEMO_J](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm), [DEMO_J.xpt](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.xpt), [DSQTOT_J](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DSQTOT_J.htm), and [DSQTOT_J.xpt](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DSQTOT_J.xpt). The [NHANES analytic guidance](https://wwwn.cdc.gov/Nchs/Nhanes/analyticguidelines.aspx) explains why the sample design matters.
+
+:::
+
+::: {.card title="FDA: a reporting system with a different denominator"}
+
+The FDA collected the second source through its food and dietary-supplement reporting system, called CAERS in the earlier project. The [current openFDA overview](https://open.fda.gov/apis/food/event/) describes the source as the Human Foods Complaint System; our retained 2017–2018 extract still has the provenance recorded in the previous deliverable. That saved extract contains 7,004 reports received in 2017–2018 that mention industry code 54. Reports come through consumers, health professionals, and manufacturers, rather than a random population sample.
+
+Our earlier cleaning retained year-based completed ages 20–39, recorded Male/Female categories, and a suspected code-54 product, leaving 808 reports. The full saved extract had 2,030 missing ages and 348 missing recorded categories; these counts overlap and should not be added. The sample is useful for examining submitted reporting patterns, but participation and missing demographics can distort which groups are visible. The saved extract has no country field, so we do not claim that every report subject was a U.S. resident.
+
+The [original query](https://api.fda.gov/food/event.json?search=date_created:%5B20170101%20TO%2020181231%5D%20AND%20products.industry_code:54&limit=1) illustrates the selection; its `limit=1` is only an example response. The [field reference](https://open.fda.gov/apis/food/event/searchable-fields/) documents the original fields. Code 54 is the broad category “Vit/Min/Prot/Unconv Diet(Human/Animal),” not a confirmed supplement-only classification.
+
+:::
+
+## Row
+
+::: {.card title="What was retained from the previous join"}
+
+We use the 40-row aggregate snapshot embedded in `AE8_Dashboard_Check_In.qmd`, which was based on the Join Data deliverable. Each row represents one completed age and recorded category during 2017–2018. The NHANES columns and FDA column describe separate sets of records. In the earlier join, both source summaries had unique keys and all 40 groups matched. The code on this page checks the transferred table and its totals again, rather than repeating a person-level join that would not be meaningful.
+
+The original FDA cleaning counts below are copied from the previous report's rendered audit table. They document earlier processing, rather than a fresh run against the current API. Excluding other ages is a deliberate scope decision; missing demographics and the suspected-product requirement are separate selection issues.
+
+| Earlier processing stage | Reports retained |
+|---|---:|
+| Saved extract / unique IDs / dates in period | 7,004 |
+| Age recorded in years | 4,927 |
+| Completed age 20–39 | 1,071 |
+| Recorded Male/Female | 1,061 |
+| Suspected code-54 product | 808 |
+
+:::
+
+::: {.card title="Measures and ethical limits"}
+
+| Field | Meaning |
+|---|---|
+| `age_year`, `sex_group`, `period` | Shared demographic grouping keys |
+| `nhanes_participants` | All retained survey participants in the group |
+| `valid_use_responses` | Yes/No denominator; excludes refusal |
+| `supplement_users` | Reported use in the previous 30 days |
+| `fda_code54_reports` | Selected reports with a suspected code-54 product |
+
+Only group-level records are embedded here. We do not attempt to identify people or connect individuals across systems. Binary source categories exclude other experiences, and the absence of records should not be interpreted as the absence of people. Source links, clear denominators, visible code, and documented exclusions make our decisions easier to question. We also avoid medical recommendations, product rankings, and causal claims that these data cannot support.
+
+:::
+
+## Row
+
+::: {.card title="Load the retained aggregate table"}
+
+The inline CSV preserves the exact previous snapshot and makes this QMD reproducible by itself. We load the packages once here. Base R's `read.csv()` reads the included text, so no additional file is needed.
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(plotly)
+options(width = 90, scipen = 999)
+joined <- read.csv(text = "
+period,age_year,sex_group,nhanes_participants,valid_use_responses,supplement_users,fda_code54_reports
+2017-2018,20,Female,38,38,19,9
+2017-2018,20,Male,38,38,10,8
+2017-2018,21,Female,38,38,9,16
+2017-2018,21,Male,29,29,8,10
+2017-2018,22,Female,38,38,18,12
+2017-2018,22,Male,52,52,13,18
+2017-2018,23,Female,43,43,21,29
+2017-2018,23,Male,37,37,6,12
+2017-2018,24,Female,46,46,16,14
+2017-2018,24,Male,46,46,10,14
+2017-2018,25,Female,38,38,18,22
+2017-2018,25,Male,39,39,11,23
+2017-2018,26,Female,44,44,14,15
+2017-2018,26,Male,45,45,16,24
+2017-2018,27,Female,39,39,19,20
+2017-2018,27,Male,38,38,10,23
+2017-2018,28,Female,49,49,22,26
+2017-2018,28,Male,36,36,17,17
+2017-2018,29,Female,48,48,29,30
+2017-2018,29,Male,47,47,9,13
+2017-2018,30,Female,48,48,24,21
+2017-2018,30,Male,37,37,11,15
+2017-2018,31,Female,42,42,22,23
+2017-2018,31,Male,37,37,12,16
+2017-2018,32,Female,46,46,24,23
+2017-2018,32,Male,46,45,13,18
+2017-2018,33,Female,48,48,24,29
+2017-2018,33,Male,56,56,20,17
+2017-2018,34,Female,48,48,24,24
+2017-2018,34,Male,34,34,14,21
+2017-2018,35,Female,42,42,12,36
+2017-2018,35,Male,39,39,12,22
+2017-2018,36,Female,51,51,32,26
+2017-2018,36,Male,37,37,12,19
+2017-2018,37,Female,44,44,20,29
+2017-2018,37,Male,37,37,12,16
+2017-2018,38,Female,46,46,27,28
+2017-2018,38,Male,36,36,18,16
+2017-2018,39,Female,51,51,25,39
+2017-2018,39,Male,34,34,13,15
+", stringsAsFactors = FALSE)
+palette <- c(Female = "#208477", Male = "#c56b2e")
+theme_set(theme_minimal(base_size = 12))
+```
+
+:::
+
+::: {.card title="Validate the transferred data"}
+
+These assertions check key uniqueness, completeness, valid denominators, and agreement with the earlier report's totals. A failure stops rendering instead of silently changing the evidence. The key contains period, age, and recorded category; it does not identify an individual.
+
+```{r}
+keys <- c("period", "age_year", "sex_group")
+stopifnot(nrow(joined) == 40, !anyDuplicated(joined[keys]),
+          !anyNA(joined), all(joined$age_year %in% 20:39),
+          all(joined$sex_group %in% c("Female", "Male")),
+          all(joined$valid_use_responses > 0),
+          all(joined$supplement_users <= joined$valid_use_responses),
+          all(joined$valid_use_responses <= joined$nhanes_participants),
+          all(joined$fda_code54_reports >= 0),
+          sum(joined$nhanes_participants) == 1687,
+          sum(joined$valid_use_responses) == 1686,
+          sum(joined$supplement_users) == 666,
+          sum(joined$fda_code54_reports) == 808)
+knitr::kable(data.frame(
+  Check = c("Age/category groups", "Participants", "Valid responses",
+            "Supplement users", "Selected FDA reports"),
+  Count = c(nrow(joined), colSums(joined[4:7]))))
+```
+
+:::
+
+# Q1 Use
+
+## Row
+
+::: {.card title="Question 1: who reports supplement use?"}
+
+**Among valid NHANES respondents, how does past-30-day supplement use differ between ages 20–29 and 30–39 and the two recorded categories?** We use the NHANES columns of the combined table. This question establishes the use pattern before we examine the separate reporting system.
+
+We use a conditional transformation, `if_else()`, to create decades from the single-year ages. This makes comparisons easier to read and allows us to pool numerators and denominators consistently. An alternative would be two filtered tables combined afterward; the conditional column avoids repeating the same aggregation. We sum users and valid responses first, then calculate the percentage, because averaging single-age percentages would give small and large groups equal weight.
+
+```{r}
+grouped <- joined %>%
+  mutate(age_group = if_else(age_year < 30, "20-29", "30-39")) %>%
+  group_by(age_group, sex_group) %>%
+  summarise(participants = sum(nhanes_participants),
+            valid_answers = sum(valid_use_responses),
+            users = sum(supplement_users),
+            reports = sum(fda_code54_reports), .groups = "drop") %>%
+  mutate(use_pct = 100 * users / valid_answers,
+         nonresponses = participants - valid_answers)
+knitr::kable(grouped, digits = 1)
+```
+
+:::
+
+::: {.card title="Answer and limits"}
+
+In the retained sample, Female respondents report higher use in both decades: **43.9% versus 27.0%** at ages 20–29 and **50.2% versus 34.9%** at ages 30–39. The Female–Male differences are about 16.9 and 15.3 percentage points, respectively. Within each category, the older decade is higher, by about 6.3 points for Female respondents and 7.9 points for Male respondents.
+
+These are descriptions of valid answers in this sample. They do not show why people use supplements, whether the products worked, or whether the differences would persist in a weighted national analysis. One refused answer is excluded from the denominator, not coded as No. Showing the denominator in the hover text helps readers see how much information supports each bar.
+
+:::
+
+## Row
+
+::: {.card title="Interactive comparison: supplement use"}
+
+Grouped bars use a common zero baseline and put the two recorded categories next to each other within each decade. We convert the ggplot to Plotly so readers can inspect exact percentages and counts. This is more useful than displaying a rounded percentage alone because the hover includes both numerator and denominator.
+
+```{r}
+#| fig-height: 5
+#| fig-alt: "Grouped bars show higher unweighted use for Female respondents in both decades and higher use in the older decade."
+use_plot_data <- grouped %>%
+  mutate(hover = paste0("Age: ", age_group, "<br>Recorded category: ", sex_group,
+    "<br>Use: ", round(use_pct, 1), "%<br>Users: ", users,
+    "<br>Valid responses: ", valid_answers))
+p_use <- ggplot(use_plot_data,
+                aes(age_group, use_pct, fill = sex_group, text = hover)) +
+  geom_col(position = position_dodge(width = .8), width = .65) +
+  scale_fill_manual(values = palette) +
+  scale_y_continuous(limits = c(0, 65), breaks = seq(0, 60, 10)) +
+  labs(x = "Completed age group", y = "Valid respondents reporting use (%)",
+       fill = "Recorded category") +
+  theme(legend.position = "bottom")
+ggplotly(p_use, tooltip = "text", height = 440) %>%
+  layout(legend = list(orientation = "h", y = -.25), margin = list(b = 100)) %>%
+  config(displaylogo = FALSE)
+```
+
+:::
+
+# Q2 Reports
+
+## Row
+
+::: {.card title="Question 2: where do the selected reports fall?"}
+
+**How are the selected FDA reports distributed across the same decade/category groups?** We now use the FDA count from the joined table. We calculate each group's share of the 808 retained reports, which describes the composition of this selection. This denominator belongs to the FDA reporting records; it is not the NHANES sample or the number of supplement users in the population.
+
+```{r}
+report_groups <- grouped %>%
+  mutate(report_share = 100 * reports / sum(reports)) %>%
+  arrange(desc(reports))
+knitr::kable(report_groups %>%
+  select(age_group, sex_group, reports, report_share), digits = 1)
+```
+
+:::
+
+::: {.card title="Answer: composition is not risk"}
+
+Female ages 30–39 account for the largest group: **278 reports, or 34.4%** of the retained total. Female ages 20–29 have 193 (23.9%), Male ages 30–39 have 175 (21.7%), and Male ages 20–29 have 162 (20.0%). Across decades, there are 471 Female and 337 Male reports. Ages 30–39 account for 453 of 808 reports (56.1%).
+
+More reports could reflect more product use, different population sizes, reporting behavior, product mix, or other factors we cannot separate here. We therefore cannot conclude that Female ages 30–39 have the highest adverse-event rate. The [FDA's reporting overview](https://open.fda.gov/apis/food/event/) also explains that a report can mention multiple products and that a submission does not connect a specific product to a specific reaction.
+
+:::
+
+## Row
+
+::: {.card title="Interactive view: report counts by demographic group"}
+
+We keep the count scale separate from the percentage scale on Question 1. This avoids suggesting that the two sources share a denominator. Hover text includes both report count and share of the selected FDA records.
+
+```{r}
+#| fig-alt: "Bars show selected FDA counts of 193, 162, 278, and 175 for the four demographic groups."
+report_plot_data <- report_groups %>%
+  mutate(hover = paste0("Age: ", age_group, "<br>Recorded category: ", sex_group,
+         "<br>Selected reports: ", reports,
+         "<br>Share of 808 reports: ", round(report_share, 1), "%"))
+p_reports <- ggplot(report_plot_data,
+                   aes(age_group, reports, fill = sex_group, text = hover)) +
+  geom_col(position = position_dodge(width = .8), width = .65) +
+  scale_fill_manual(values = palette) +
+  scale_y_continuous(limits = c(0, 320)) +
+  labs(x = "Completed age group", y = "Selected FDA code-54 reports",
+       fill = "Recorded category") + theme(legend.position = "bottom")
+ggplotly(p_reports, tooltip = "text", height = 440) %>%
+  layout(legend = list(orientation = "h", y = -.25), margin = list(b = 100)) %>%
+  config(displaylogo = FALSE)
+```
+
+:::
+
+::: {.card title="A closer view: single-year reporting heatmap"}
+
+The decade totals hide uneven single-age counts. A heatmap lets us scan all 40 groups in a small space and find unusually high cells. Its benefit over another grouped bar chart is that it preserves every age without crowding 40 bars and labels into the dashboard. This is our novel visualization type; darker cells mean more selected reports, not greater risk.
+
+```{r}
+#| fig-height: 4
+#| fig-alt: "Heatmap of report counts across ages 20 through 39, with peaks at Female age 39 and Male age 26."
+p_heat <- ggplot(joined,
+                aes(age_year, sex_group, fill = fda_code54_reports)) +
+  geom_tile(color = "white", linewidth = .6) +
+  scale_fill_gradient(low = "#eff8f5", high = "#17665c") +
+  scale_x_continuous(breaks = 20:39) +
+  labs(x = "Completed age (years)", y = "Recorded category",
+       fill = "Selected reports") + theme(panel.grid = element_blank())
+ggplotly(p_heat, height = 330) %>% config(displaylogo = FALSE)
+```
+
+:::
+
+# Q3 Ages
+
+## Row
+
+::: {.card title="Question 3: do the high-report ages also show high survey use?"}
+
+**Within each recorded category, which ages have the most selected FDA reports, and how does survey use at those ages compare with that category's age-decade benchmark?** We keep this comparison descriptive. Even a similar-looking pattern would not show that the survey users experienced the reported events.
+
+We attach the Question 1 benchmarks to all 40 joined groups, calculate percentage-point differences, and retain the top two report counts within each category. `slice_max(..., with_ties = TRUE)` keeps tied ages instead of arbitrarily excluding one. An `if_else()` flag identifies survey denominators below 40, because those percentages can move substantially with only a few responses. Forty is our communication cutoff, not an official NHANES reliability standard, and no records are removed or imputed.
+
+```{r}
+age_detail <- joined %>%
+  mutate(age_group = if_else(age_year < 30, "20-29", "30-39"),
+         single_age_use_pct = 100 * supplement_users / valid_use_responses,
+         denominator_group = if_else(valid_use_responses < 40,
+                                      "Under 40", "40 or more")) %>%
+  left_join(grouped %>% select(age_group, sex_group, decade_pct = use_pct),
+            by = c("age_group", "sex_group")) %>%
+  mutate(difference_pp = single_age_use_pct - decade_pct)
+top_ages <- age_detail %>% group_by(sex_group) %>%
+  slice_max(fda_code54_reports, n = 2, with_ties = TRUE) %>%
+  ungroup() %>% arrange(sex_group, desc(fda_code54_reports), age_year)
+knitr::kable(top_ages %>%
+  select(sex_group, age_year, fda_code54_reports, valid_use_responses,
+         single_age_use_pct, decade_pct, difference_pp), digits = 1)
+```
+
+:::
+
+::: {.card title="Answer: the measures do not follow one simple pattern"}
+
+The highest Female report count occurs at age **39 (39 reports)**, where survey use is **49.0%**, about **1.2 percentage points below** the Female 30–39 benchmark. Age **35 has 36 reports**, yet its sample use is **28.6%**, about **21.6 points below** that same benchmark. These high report counts therefore do not correspond to the highest survey-use percentages.
+
+The highest Male count is age **26 (24 reports)**. Its survey use is **35.6%**, about **8.5 points above** the Male 20–29 benchmark. Ages **25 and 27 tie at 23 reports**, but their survey-use percentages differ: 28.2% and 26.3%. Keeping ties makes this detail visible instead of choosing one age without explanation.
+
+Across all 40 rows, **19 groups have fewer than 40 valid respondents**. We should be careful about treating a single-age difference as a stable population pattern. This comparison helps identify questions worth following up, but it cannot explain the report counts or demonstrate an individual-level relationship.
+
+:::
+
+## Row
+
+::: {.card title="Interactive view: two measures, separate units"}
+
+Each point is one age/category group, with unweighted survey use on the horizontal axis and selected report count on the vertical axis. Color identifies the recorded category and shape identifies the decade. Hovering reveals the age, numerator, denominator, decade benchmark, and percentage-point difference. We do not fit a trend line: that could encourage an unsupported interpretation of a relationship between individual supplement use and harm.
+
+```{r}
+#| fig-height: 6
+#| fig-alt: "Scatterplot compares unweighted sample use percentages with FDA report counts for 40 demographic groups; these are not individual-level observations."
+scatter_data <- age_detail %>%
+  mutate(hover = paste0("Age: ", age_year, " | ", sex_group,
+    "<br>Selected FDA reports: ", fda_code54_reports,
+    "<br>Sample use: ", round(single_age_use_pct, 1), "%",
+    "<br>Users / valid responses: ", supplement_users, " / ", valid_use_responses,
+    "<br>Decade benchmark: ", round(decade_pct, 1), "%",
+    "<br>Difference: ", round(difference_pp, 1), " percentage points",
+    "<br>Denominator: ", denominator_group))
+p_age <- ggplot(scatter_data,
+  aes(single_age_use_pct, fda_code54_reports, color = sex_group,
+      shape = age_group, text = hover)) +
+  geom_point(alpha = .85, size = 3.5) + scale_color_manual(values = palette) +
+  labs(x = "Single-age NHANES sample use (%)",
+       y = "Selected FDA code-54 reports", color = "Recorded category",
+       shape = "Age decade") +
+  theme(legend.position = "bottom")
+ggplotly(p_age, tooltip = "text", height = 510) %>%
+  layout(legend = list(title = list(text = "Category / age"),
+                       orientation = "v", x = 1.02, y = 1),
+         margin = list(r = 170, b = 70)) %>%
+  config(displaylogo = FALSE)
+```
+
+:::
+
+# Conclusions
+
+## Row
+
+::: {.card title="Three findings from the combined table"}
+
+**First, reported supplement use differs across the four NHANES groups in our retained sample.** Female respondents have higher use percentages than Male respondents in both decades, and the older decade is higher within each category. The comparisons range from 27.0% for Male ages 20–29 to 50.2% for Female ages 30–39. These pooled percentages answer Question 1 using summed users and valid responses, not an average of the single-age percentages.
+
+**Second, selected FDA reports are concentrated differently across groups.** Female ages 30–39 account for 278 reports, the largest share at 34.4%. Ages 30–39 together account for 56.1% of the 808 selected reports. This answers Question 2 about composition, while leaving open why reports are distributed that way. We do not know the number of exposed users in the FDA population, so these are not comparable adverse-event rates.
+
+**Third, high-report ages do not consistently have above-benchmark sample use.** The two highest Female report counts occur at ages 39 and 35, whose survey-use percentages are below their decade benchmark. The Male peak at age 26 is above its benchmark, while the next two ages tie in report count but differ in sample use. Question 3 therefore does not support one simple story linking higher use percentages to more reporting. The join is useful for generating follow-up questions, but it does not create a person-level health-outcome dataset.
+
+:::
+
+::: {.card title="What may be overestimated or underestimated?"}
+
+The direction of bias in our NHANES percentages is **unknown**, rather than automatically unbiased. We have not used survey weights, strata, or clusters, so some population groups may be represented too heavily or too lightly. Recall and nonresponse can introduce additional differences. We cannot tell from these aggregate records whether our use percentages overestimate or underestimate national use.
+
+FDA's submitted reports should not be treated as a complete count of all events. Underreporting can make surveillance totals lower than the number of experiences that occur, and our demographic restrictions reduce the retained records further. At the same time, reporting attention can overrepresent some products or groups in the selected mix. Because reports are not confirmed product-caused injuries, even the direction of error in a hypothetical injury count is not identifiable from this extract. These are different issues from arithmetic correctness: the counts can be added correctly while the sample remains selective.
+
+:::
+
+## Row
+
+::: {.card title="Future directions"}
+
+The next useful step would be a weighted NHANES analysis using the full survey design variables, followed by comparisons across additional cycles. That would improve the connection between the sample and the population and help test whether the decade/category pattern is consistent over time. It would require the person-level survey files, not only this 40-row table.
+
+For the reporting source, we would develop a documented supplement-specific classification, inspect missing demographics, and seek exposure denominators from a compatible population. We would also distinguish report receipt dates from event dates where possible. These steps would make a stronger future study, but they still would not establish causation without an appropriate design. For this project, careful labels and separate denominators are more defensible than a more dramatic claim.
+
+:::
+
+::: {.card title="A practical takeaway for reading health-related charts"}
+
+Before comparing two numbers, ask what was counted, who could appear in each dataset, and what denominator belongs to each measure. A shared age label can help organize information without making the records interchangeable. Our main contribution is a transparent description of this retained snapshot and an explanation of the questions it cannot answer.
+
+:::
+
+# Notes
+
+## Row
+
+::: {.card title="Group information"}
+
+Our AE-4 project focuses on supplement use among young adults and how related public reporting data can be interpreted carefully. The project builds on earlier work by Rayden Liu and Jiayu Zhang in INFO 201, section AE, with Hy Ngo as TA. The author field identifies Rayden Liu for this dashboard copy; the underlying project remains group work.
+
+**Rayden Liu** (Pre-Science, University of Washington; [helinliu@uw.edu](mailto:helinliu@uw.edu)) is interested in how data can clarify common health-related information about supplements. Rayden is preparing to apply to Informatics and wants to improve skills in organizing data and explaining results clearly.
+
+**Jiayu Zhang** (Pre-Science, University of Washington; [jiayuz23@uw.edu](mailto:jiayuz23@uw.edu)) is interested in age-group comparisons and information missing from health datasets. Jiayu is exploring how data analysis can turn a broad topic into a more specific investigation.
+
+These group descriptions are carried forward from the Join Data report. No new meeting, task division, or personal experience is claimed here.
+
+:::
+
+::: {.card title="Tool requirements and analysis choices"}
+
+The basic tools used meaningfully here are `mutate()` for derived measures, `summarise()` for pooled counts, `arrange()` for ranking groups, and `slice_max()` for selecting the highest-report ages with ties. `group_by()`, `select()`, and `left_join()` support those steps. Together, these steps answer the three questions rather than only previewing the data.
+
+Our intermediate tool is conditional transformation with `if_else()`. It defines age decades for pooled comparisons and flags small valid-response denominators. Filtering each decade into separate tables and combining them would be an alternative, but would repeat the aggregation and make it easier to use inconsistent rules.
+
+The heatmap is a novel graph type. Its benefit is a compact display of all single-year-age counts, which exposes detail hidden by decade totals without requiring another crowded bar chart. It is descriptive, and its color scale is explicitly labeled as report count.
+
+:::
+
+## Row
+
+::: {.card title="Coding notes: supporting tools and resources"}
+
+`read.csv(text = ...)` loads an embedded aggregate CSV with base R. A file-based import would also work, but would add a separate file dependency; we adapted this form using the [R data-import documentation](https://stat.ethz.ch/R-manual/R-devel/library/utils/html/read.table.html). The embedded rows come from the previous check-in, not from a new collection or generated data.
+
+`stopifnot()`, `anyDuplicated()`, and `anyNA()` check totals, keys, and completeness and stop rendering on inconsistency. A preview of rows would not enforce those conditions automatically. We used the [base R assertion documentation](https://stat.ethz.ch/R-manual/R-devel/library/base/html/stopifnot.html) to organize the checks. `colSums()` gives a compact total check, while `knitr::kable()` formats the small audit and comparison tables; its [documentation](https://bookdown.org/yihui/rmarkdown-cookbook/kable.html) guided the table output.
+
+`geom_tile()` and `scale_fill_gradient()` build the heatmap and its continuous count scale. We adapted them from the [ggplot2 tile documentation](https://ggplot2.tidyverse.org/reference/geom_tile.html); unlike the grouped bar plots, they keep the age/category matrix compact. `paste0()` and `round()` assemble readable hover text without changing the underlying values. The [`ggplotly()` documentation](https://rdrr.io/cran/plotly/man/ggplotly.html) guided conversion of ggplots to interactive graphics. `layout()` gives the legends enough space around the axes, while `config(displaylogo = FALSE)` removes an unnecessary toolbar logo. Static ggplots alone would not provide hover inspection, zooming, or legend toggling.
+
+Quarto's page headings, titled cards, explicit row proportions, `theme`, and `embed-resources` settings follow the [dashboard layout documentation](https://quarto.org/docs/dashboards/layout.html). Multiple pages separate the questions; scrolling keeps longer explanations and visible code readable. The small inline SVG on the landing page is an original diagram illustrating the two-source join. It uses labeled shapes instead of an external image dependency. These notes document supporting functions and formatting beyond the core data-wrangling steps, including tools that may be outside the class examples.
+
+:::
+
+::: {.card title="Reproducibility and assistance"}
+
+This QMD contains the complete aggregate input and all dashboard analysis code. Rendering requires R, Quarto, and the packages loaded on the Data Context page. The HTML embeds its resources and can be opened without those programs or the original CSV. It does not re-download or re-clean the source records; the original Join Data deliverable documents those earlier steps. Keeping the snapshot fixed prevents changes in the live FDA API from silently changing this report.
+
+**AI assistance:** I used ChatGPT to help find websites and reference materials. I also used ChatGPT to help improve the document and provide suggestions.
+
+:::
