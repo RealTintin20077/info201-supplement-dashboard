@@ -1,6 +1,6 @@
 ---
 title: "Supplement Use & Reporting Patterns"
-subtitle: "Young adults, 2017–2018 | INFO 201 AE-4"
+subtitle: "Young adults, 2017–2018 | INFO 201 AE-8"
 author: "Rayden Liu"
 date: "2026-12-07"
 format:
@@ -494,7 +494,7 @@ Before comparing two numbers, ask what was counted, who could appear in each dat
 
 ::: {.card title="Group information"}
 
-Our AE-4 project focuses on supplement use among young adults and how related public reporting data can be interpreted carefully. The project builds on earlier work by Rayden Liu and Jiayu Zhang in INFO 201, section AE, with Hy Ngo as TA. The author field identifies Rayden Liu for this dashboard copy; the underlying project remains group work.
+Our AE-8 project focuses on supplement use among young adults and how related public reporting data can be interpreted carefully. The project builds on earlier work by Rayden Liu and Jiayu Zhang in INFO 201, section AE, with Hy Ngo as TA. The author field identifies Rayden Liu for this dashboard copy; the underlying project remains group work.
 
 **Rayden Liu** (Pre-Science, University of Washington; [helinliu@uw.edu](mailto:helinliu@uw.edu)) is interested in how data can clarify common health-related information about supplements. Rayden is preparing to apply to Informatics and wants to improve skills in organizing data and explaining results clearly.
 
